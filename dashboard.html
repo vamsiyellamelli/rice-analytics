@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vedhabarath | Elite Analytics</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --accent: #6366f1;
+        --accent-glow: rgba(99, 102, 241, 0.4);
+        --bg: #0f172a;
+        --glass-bg: rgba(30, 41, 59, 0.7);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --text-main: #f8fafc;
+        --text-dim: #94a3b8;
+        --pos: #10b981;
+        --neg: #ef4444;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: var(--bg); color: var(--text-main); min-height: 100vh; display: flex; overflow-x: hidden; }
+
+    /* Sidebar Navigation */
+    nav { width: 80px; background: var(--glass-bg); backdrop-filter: blur(12px); border-right: 1px solid var(--glass-border); display: flex; flex-direction: column; align-items: center; padding: 30px 0; position: fixed; height: 100vh; z-index: 100; }
+    .nav-item { width: 48px; height: 48px; border-radius: 12px; background: rgba(255,255,255,0.05); margin-bottom: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; color: var(--text-dim); font-size: 20px; }
+    .nav-item:hover, .nav-item.active { background: var(--accent); color: white; box-shadow: 0 0 15px var(--accent-glow); }
+
+    /* Layout */
+    .content { margin-left: 80px; flex: 1; padding: 40px; max-width: 1600px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+    .title-group h1 { font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Filters */
+    .filter-shelf { background: var(--glass-bg); backdrop-filter: blur(20px); padding: 20px; border-radius: 20px; border: 1px solid var(--glass-border); display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 30px; }
+    select, input, button { background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); padding: 12px 18px; border-radius: 12px; color: white; font-family: inherit; outline: none; }
+    select option { background-color: #1e293b; color: #ffffff; padding: 10px; }
+    button { background: var(--accent); font-weight: 600; cursor: pointer; border: none; transition: 0.3s; }
+    button:hover { transform: translateY(-2px); box-shadow: 0 5px 15px var(--accent-glow); }
+
+    /* KPIs */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 25px; margin-bottom: 40px; }
+    .tile-3d { background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 100%); backdrop-filter: blur(10px); padding: 30px; border-radius: 24px; border: 1px solid var(--glass-border); }
+    .tile-label { color: var(--text-dim); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+    .tile-value { font-size: 32px; font-weight: 700; margin-top: 10px; display: block; }
+
+    /* Forecast Badges */
+    .diff-badge { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; margin-left: 10px; vertical-align: middle; }
+    .diff-up { background: rgba(16, 185, 129, 0.2); color: var(--pos); }
+    .diff-down { background: rgba(239, 68, 68, 0.2); color: var(--neg); }
+    .sub-text { display: block; font-size: 12px; color: var(--text-dim); margin-top: 8px; }
+
+    /* Charts Layout */
+    .visual-grid { display: grid; grid-template-columns: 1fr; gap: 25px; }
+    @media (min-width: 1200px) { .visual-grid { grid-template-columns: 0.8fr 1.2fr; } }
+
+    .chart-box { background: var(--glass-bg); border-radius: 24px; padding: 30px; border: 1px solid var(--glass-border); min-height: 550px; display: flex; flex-direction: column; }
+    .chart-box h3 { margin-bottom: 25px; font-size: 18px; color: var(--text-dim); font-weight: 600; }
+    .chart-container { position: relative; flex: 1; width: 100%; min-height: 400px; overflow-y: auto; }
+
+    /* Table */
+    .raw-data-section { margin-top: 40px; background: var(--glass-bg); border-radius: 24px; padding: 20px; border: 1px solid var(--glass-border); }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th { text-align: left; color: var(--text-dim); padding: 15px; font-size: 13px; border-bottom: 1px solid var(--glass-border); }
+    td { padding: 15px; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    
+    .badge { padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; display: inline-block; }
+    .status-delivered { background: #10b98120; color: #10b981; border: 1px solid #10b98150; }
+    .status-pending { background: #f59e0b20; color: #f59e0b; border: 1px solid #10b98150; } /* Mapping to green/yellow based on your data */
+    .status-transist { background: #6366f120; color: #6366f1; border: 1px solid #6366f150; }
+</style>
+</head>
+
+<body>
+<nav>
+    <div class="nav-item active" onclick="showTab('dashboard', this)">🏠</div>
+    <div class="nav-item" onclick="showTab('forecast', this)">📊</div>
+    <div class="nav-item">📦</div>
+</nav>
+
+<div class="content">
+    <header>
+        <div class="title-group">
+            <h1 id="pageTitle">Analytics Hub</h1>
+            <p id="currentDate"></p>
+        </div>
+        <select id="monthSelector" onchange="loadData()" style="background: var(--accent); border: none; cursor: pointer;">
+            <option value="JAN_2026">January</option>
+            <option value="FEB_2026">February</option>
+            <option value="MARCH_2026">March</option>
+            <option value="APRIL_2026" selected>April</option>
+        </select>
+    </header>
+
+    <div id="dashboard" class="tab-content active">
+        <div class="filter-shelf">
+            <input id="nameFilter" placeholder="Search Customer..." onkeyup="applyFilters()">
+            <select id="varietyFilter" onchange="applyFilters()"></select>
+            <select id="customerTypeFilter" onchange="applyFilters()"></select>
+            <select id="statusFilter" onchange="applyFilters()"></select>
+            <input type="date" id="fromDate" onchange="applyFilters()">
+            <input type="date" id="toDate" onchange="applyFilters()">
+            <button onclick="resetFilters()" style="background: #ef4444;">Reset</button>
+            <button onclick="loadData()">Sync Data</button>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="tile-3d"><span class="tile-label">Net Revenue</span><span class="tile-value" id="rev">₹0</span></div>
+            <div class="tile-3d"><span class="tile-label">Total Volume</span><span class="tile-value" id="qty">0 <small style="font-size:12px;">KG</small></span></div>
+            <div class="tile-3d"><span class="tile-label">Order Count</span><span class="tile-value" id="orders">0</span></div>
+            <div class="tile-3d"><span class="tile-label">Active Clients</span><span class="tile-value" id="customers">0</span></div>
+        </div>
+
+        <div class="visual-grid">
+            <div class="chart-box"><h3>Revenue Performance</h3><div class="chart-container"><canvas id="trendChart"></canvas></div></div>
+            <div class="chart-box"><h3>Variety Split (KG Sold) - <span id="viewingMonthDisplay" style="color: var(--accent);"></span></h3><div class="chart-container"><canvas id="varietyChart"></canvas></div></div>
+        </div>
+
+        <div class="raw-data-section">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3>Transaction Ledger</h3>
+                <button onclick="toggleTable()" style="background: transparent; border: 1px solid var(--accent); color: var(--accent);">View Table</button>
+            </div>
+            <div id="tableContainer" style="display: none; max-height: 500px; overflow-y: auto;">
+                <table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table>
+            </div>
+        </div>
+    </div>
+
+    <div id="forecast" class="tab-content">
+        <div class="kpi-grid">
+            <div class="tile-3d">
+                <span class="tile-label">Revenue MoM Comparison</span>
+                <div><span class="tile-value" id="curRevVal">₹0</span><span id="revDiff" class="diff-badge"></span></div>
+                <span class="sub-text" id="prevRevText">Prev Month: ₹0</span>
+            </div>
+            <div class="tile-3d">
+                <span class="tile-label">Volume MoM Comparison</span>
+                <div><span class="tile-value" id="curQtyVal">0 KG</span><span id="qtyDiff" class="diff-badge"></span></div>
+                <span class="sub-text" id="prevQtyText">Prev Month: 0 KG</span>
+            </div>
+            <div class="tile-3d">
+                <span class="tile-label">Best Seller this Month</span>
+                <span class="tile-value" id="topRice" style="font-size: 24px; color: var(--accent);">---</span>
+                <span class="sub-text" id="topRiceQty">0 KG sold</span>
+            </div>
+        </div>
+
+        <div class="visual-grid">
+            <div class="chart-box">
+                <h3>3-Month Revenue Trend (Forecast)</h3>
+                <div class="chart-container"><canvas id="forecastChart"></canvas></div>
+            </div>
+            <div class="chart-box">
+                <h3>Monthly Top Variety Sales</h3>
+                <div id="monthlyVarietyReport" style="padding: 10px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    Chart.register(ChartDataLabels);
+    let data = [], prevData = [], filtered = [];
+    let trendChart, varietyChart, forecastChart;
+    const baseUrl = 'https://script.google.com/macros/s/AKfycbzyl8L8uUX7_0-1tXYdu5ziRHR3NS-toaITaLoHAdHNE3auKpzPYc1ytgz89kKUVHjfVg/exec';
+
+    window.onload = () => {
+        loadData();
+        document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    };
+
+    function showTab(tabId, el) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        el.classList.add('active');
+        document.getElementById('pageTitle').innerText = tabId === 'dashboard' ? 'Analytics Hub' : 'Revenue & Forecast';
+        if(tabId === 'forecast') updateForecastUI();
+    }
+
+    function toNumber(val) { return !val ? 0 : parseFloat(val.toString().replace(/[^0-9.]/g, '')) || 0; }
+
+    function parseDate(val) {
+        if (!val) return null;
+        let d = new Date(val);
+        if (!isNaN(d)) return d;
+        let parts = val.toString().split("-");
+        if (parts.length === 3) return new Date(parts[2], parts[1] - 1, parts[0]);
+        return null;
+    }
+
+    async function loadData() {
+        const mSelect = document.getElementById('monthSelector');
+        const curSheet = mSelect.value;
+        document.getElementById('viewingMonthDisplay').innerText = mSelect.options[mSelect.selectedIndex].text;
+
+        const res = await fetch(`${baseUrl}?sheet=${curSheet}`);
+        data = await res.json();
+
+        if(mSelect.selectedIndex > 0) {
+            const prevSheet = mSelect.options[mSelect.selectedIndex - 1].value;
+            const resP = await fetch(`${baseUrl}?sheet=${prevSheet}`);
+            prevData = await resP.json();
+        } else { prevData = []; }
+
+        populateFilters();
+        filtered = [...data];
+        update();
+        if(document.getElementById('forecast').classList.contains('active')) updateForecastUI();
+    }
+
+    function populateFilters() {
+        const v = [...new Set(data.map(r => r['RICE VARIETY']).filter(Boolean))].sort();
+        const t = [...new Set(data.map(r => r['type of customers']).filter(Boolean))].sort();
+        const s = [...new Set(data.map(r => r['STATUS']).filter(Boolean))].sort();
+        fill('varietyFilter', v, "All Varieties");
+        fill('customerTypeFilter', t, "All Customers");
+        fill('statusFilter', s, "All Status");
+    }
+
+    function fill(id, arr, label) {
+        let el = document.getElementById(id);
+        el.innerHTML = `<option value="">${label}</option>`;
+        arr.forEach(v => el.innerHTML += `<option value="${v}">${v}</option>`);
+    }
+
+    function applyFilters() {
+        const v = document.getElementById('varietyFilter').value;
+        const t = document.getElementById('customerTypeFilter').value;
+        const s = document.getElementById('statusFilter').value;
+        const n = document.getElementById('nameFilter').value.toLowerCase().trim();
+        const fromD = document.getElementById('fromDate').value ? new Date(document.getElementById('fromDate').value) : null;
+        const toD = document.getElementById('toDate').value ? new Date(document.getElementById('toDate').value) : null;
+
+        filtered = data.filter(r => {
+            if (v && r['RICE VARIETY'] !== v) return false;
+            if (t && r['type of customers'] !== t) return false;
+            if (s && r['STATUS'] !== s) return false;
+            if (n && !r['NAME']?.toString().toLowerCase().includes(n)) return false;
+            let d = parseDate(r.DATE);
+            if(d) {
+                if(fromD && d < fromD) return false;
+                if(toD && d > toD) return false;
+            }
+            return true;
+        });
+        update();
+    }
+
+    function update() {
+        let rev = 0, qty = 0, cust = new Set();
+        filtered.forEach(r => { rev += toNumber(r.Price); qty += toNumber(r.QTY); if(r.NAME) cust.add(r.NAME); });
+
+        document.getElementById('rev').innerText = '₹' + rev.toLocaleString();
+        document.getElementById('qty').innerHTML = qty.toLocaleString() + ' <small>KG</small>';
+        document.getElementById('orders').innerText = filtered.length;
+        document.getElementById('customers').innerText = cust.size;
+
+        updateCharts();
+        renderTable();
+    }
+
+    function updateForecastUI() {
+        const curRev = data.reduce((a, r) => a + toNumber(r.Price), 0);
+        const oldRev = prevData.reduce((a, r) => a + toNumber(r.Price), 0);
+        const revChange = oldRev ? ((curRev - oldRev) / oldRev * 100).toFixed(1) : 0;
+
+        document.getElementById('curRevVal').innerText = '₹' + curRev.toLocaleString();
+        document.getElementById('prevRevText').innerText = 'Prev Month: ₹' + oldRev.toLocaleString();
+        const rBadge = document.getElementById('revDiff');
+        rBadge.innerText = (revChange >= 0 ? '↑ ' : '↓ ') + Math.abs(revChange) + '%';
+        rBadge.className = 'diff-badge ' + (revChange >= 0 ? 'diff-up' : 'diff-down');
+
+        const curQty = data.reduce((a, r) => a + toNumber(r.QTY), 0);
+        const oldQty = prevData.reduce((a, r) => a + toNumber(r.QTY), 0);
+        const qtyChange = oldQty ? ((curQty - oldQty) / oldQty * 100).toFixed(1) : 0;
+
+        document.getElementById('curQtyVal').innerText = curQty.toLocaleString() + ' KG';
+        document.getElementById('prevQtyText').innerText = 'Prev Month: ' + oldQty.toLocaleString() + ' KG';
+        const qBadge = document.getElementById('qtyDiff');
+        qBadge.innerText = (qtyChange >= 0 ? '↑ ' : '↓ ') + Math.abs(qtyChange) + '%';
+        qBadge.className = 'diff-badge ' + (qtyChange >= 0 ? 'diff-up' : 'diff-down');
+
+        let vMap = {};
+        data.forEach(r => { let v = r['RICE VARIETY']; if(v) vMap[v] = (vMap[v]||0) + toNumber(r.QTY); });
+        let topV = Object.entries(vMap).sort((a,b) => b[1] - a[1])[0];
+        if(topV) {
+            document.getElementById('topRice').innerText = topV[0];
+            document.getElementById('topRiceQty').innerText = topV[1].toLocaleString() + ' KG sold';
+        }
+
+        if(forecastChart) forecastChart.destroy();
+        forecastChart = new Chart(document.getElementById('forecastChart').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: ['Prev Month', 'Current Month', 'Forecast Next'],
+                datasets: [{ label: 'Revenue', data: [oldRev, curRev, curRev * 1.1], backgroundColor: ['#94a3b8', '#6366f1', 'rgba(99, 102, 241, 0.3)'] }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+    }
+
+    function updateCharts() {
+        let trendMap = {};
+        filtered.forEach(r => { 
+            let d = parseDate(r.DATE);
+            let key = d ? d.toLocaleDateString('en-GB', {day:'2-digit', month:'short'}) : 'N/A';
+            trendMap[key] = (trendMap[key]||0) + toNumber(r.Price);
+        });
+
+        if (trendChart) trendChart.destroy();
+        trendChart = new Chart(document.getElementById('trendChart').getContext('2d'), {
+            type: 'line',
+            data: { labels: Object.keys(trendMap), datasets: [{ data: Object.values(trendMap), borderColor: '#6366f1', tension: 0.4, fill: true, backgroundColor: 'rgba(99, 102, 241, 0.1)' }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } } }
+        });
+
+        // VARIETY CHART - FIXED FOR ALL NAMES VISIBILITY
+        let varMap = {};
+        filtered.forEach(r => { let v = r['RICE VARIETY'] || "Unknown"; varMap[v] = (varMap[v]||0) + toNumber(r.QTY); });
+
+        const labels = Object.keys(varMap);
+        
+        // Dynamic Height: stretch container based on number of varieties to keep labels visible
+        const chartContainer = document.getElementById('varietyChart').parentElement;
+        const minHeightNeeded = Math.max(500, labels.length * 45); 
+        chartContainer.style.height = minHeightNeeded + "px";
+
+        if (varietyChart) varietyChart.destroy();
+        varietyChart = new Chart(document.getElementById('varietyChart').getContext('2d'), {
+            type: 'bar',
+            data: { 
+                labels: labels, 
+                datasets: [{ 
+                    data: Object.values(varMap), 
+                    backgroundColor: '#8b5cf6', 
+                    borderRadius: 10,
+                    barPercentage: 0.7,
+                    categoryPercentage: 0.8 
+                }] 
+            },
+            options: { 
+                indexAxis: 'y', 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: { 
+                    legend: { display: false }, 
+                    datalabels: { 
+                        color: '#fff', 
+                        anchor: 'end', 
+                        align: 'right', 
+                        offset: 5,
+                        font: { weight: 'bold', size: 11 },
+                        formatter: (v) => v.toLocaleString() + ' KG' 
+                    } 
+                },
+                scales: { 
+                    x: { display: false, grid: { display: false } },
+                    y: { 
+                        ticks: { 
+                            color: '#ffffff', 
+                            font: { size: 12, weight: '600' },
+                            autoSkip: false // FORCES ALL NAMES TO BE VISIBLE
+                        },
+                        grid: { display: false }
+                    }
+                },
+                layout: { padding: { right: 80, top: 10, bottom: 10 } }
+            }
+        });
+    }
+
+    function toggleTable() {
+        let el = document.getElementById('tableContainer');
+        el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function renderTable() {
+        if (filtered.length === 0) return;
+        let keys = ['DATE', 'NAME', 'RICE VARIETY', 'QTY', 'Price', 'STATUS'];
+        document.getElementById('tableHead').innerHTML = "<tr>" + keys.map(k => `<th>${k}</th>`).join("") + "</tr>";
+        document.getElementById('tableBody').innerHTML = filtered.slice(0, 100).map(r => 
+            "<tr>" + keys.map(k => {
+                let val = r[k] || '';
+                if (k === 'STATUS') {
+                    let sText = val.toString().toUpperCase();
+                    let sClass = sText.includes('DELIVERED') ? 'status-delivered' : sText.includes('TRANSIST') ? 'status-transist' : 'status-pending';
+                    return `<td><span class="badge ${sClass}">${val}</span></td>`;
+                }
+                return `<td>${val}</td>`;
+            }).join("") + "</tr>"
+        ).join("");
+    }
+
+    function resetFilters() {
+        document.querySelectorAll('.filter-shelf select, .filter-shelf input').forEach(el => el.value = '');
+        filtered = [...data];
+        update();
+    }
+</script>
+</body>
+</html>
